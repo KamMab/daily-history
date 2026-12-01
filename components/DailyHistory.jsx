@@ -95,7 +95,12 @@ async function fetchDay(month, day, year, teacherOn, cfg) {
   const res = await fetch(`/api/day?${q.toString()}`);
   if (!res.ok) throw new Error("request failed");
   const json = await res.json();
-  return { exact: json.exact || null, history: json.history || [], widened: Boolean(json.widened) };
+  return {
+    exact: json.exact || null,
+    history: json.history || [],
+    widened: Boolean(json.widened),
+    source: json.source || null,
+  };
 }
 
 
@@ -976,6 +981,13 @@ export default function DailyHistory() {
   text-transform: uppercase; color: ${C.paper};
   background: ${C.ink}; border-radius: 999px; padding: 0.28rem 0.7rem;
 }
+.dh-src {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(36,56,184,0.3);
+  transition: border-color 250ms ease, color 250ms ease;
+}
+.dh-src:hover { color: ${C.blue}; border-color: ${C.blue}; }
 .dh-ask {
   border-left: 2px solid rgba(255,74,106,0.5); padding-left: 0.9rem;
   font-size: 0.88rem; line-height: 1.6; color: ${C.ink};
@@ -1149,7 +1161,13 @@ export default function DailyHistory() {
                   className="dh-display mt-4"
                   style={{ fontSize: "clamp(1.5rem, 3.6vw, 2.2rem)", color: C.ink }}
                 >
-                  {lead.headline}
+                  {lead.url ? (
+                    <a href={lead.url} target="_blank" rel="noopener noreferrer" className="dh-src">
+                      {lead.headline}
+                    </a>
+                  ) : (
+                    lead.headline
+                  )}
                 </h2>
                 <p className="mt-4" style={{ fontSize: "1.05rem", lineHeight: 1.75, color: C.dim }}>
                   {lead.detail}
@@ -1196,7 +1214,13 @@ export default function DailyHistory() {
                           </div>
                           <div>
                             <div style={{ fontWeight: 600, fontSize: "1.02rem", lineHeight: 1.45 }}>
-                              {f.headline}
+                              {f.url ? (
+                                <a href={f.url} target="_blank" rel="noopener noreferrer" className="dh-src">
+                                  {f.headline}
+                                </a>
+                              ) : (
+                                f.headline
+                              )}
                             </div>
                             <p className="mt-2" style={{ fontSize: "0.94rem", lineHeight: 1.7, color: C.dim }}>
                               {f.detail}
@@ -1277,7 +1301,9 @@ export default function DailyHistory() {
         >
           <span>Daily History · {TODAY.y}</span>
           <span style={{ maxWidth: "50ch" }}>
-            Entries are written by an AI model — check them before they reach a classroom.
+            {data && data.source === "wikipedia"
+              ? "Events come from Wikipedia; the summaries and questions are written by an AI model."
+              : "Entries are written by an AI model — check them before they reach a classroom."}
           </span>
         </footer>
       </div>
