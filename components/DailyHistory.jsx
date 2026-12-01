@@ -37,6 +37,7 @@ const isSameDay = (m, d, y) => m === TODAY.m && d === TODAY.d && y === TODAY.y;
 /* ── teacher mode options ─────────────────────────────────── */
 
 const SUBJECTS = [
+  "Any history",
   "U.S. history", "World history", "European history", "Latin American history",
   "African history", "Asian history", "Ancient civilizations",
   "Government & civics", "Science & technology", "Art & literature", "Economics",
@@ -63,11 +64,11 @@ const YEAR_MIN = -3000;
 const YEAR_MAX = TODAY.y;
 
 const DEFAULT_CFG = {
-  subject: "U.S. history",
+  subject: "Any history",
   custom: "",
-  region: "United States",
-  from: 1700,
-  to: 1900,
+  region: "Anywhere",
+  from: YEAR_MIN,
+  to: YEAR_MAX,
   grade: "High school",
 };
 
@@ -94,7 +95,7 @@ async function fetchDay(month, day, year, teacherOn, cfg) {
   const res = await fetch(`/api/day?${q.toString()}`);
   if (!res.ok) throw new Error("request failed");
   const json = await res.json();
-  return { exact: json.exact || null, history: json.history || [] };
+  return { exact: json.exact || null, history: json.history || [], widened: Boolean(json.widened) };
 }
 
 
@@ -625,7 +626,13 @@ export default function DailyHistory() {
       return;
     }
     try {
-      const r = await fetchDay(m, d, y, on, config);
+      let r;
+      try {
+        r = await fetchDay(m, d, y, on, config);
+      } catch {
+        await new Promise((done) => setTimeout(done, 1200));
+        r = await fetchDay(m, d, y, on, config);
+      }
       setData(r);
       const any = r.exact || r.history.length;
       setStatus(any ? "ready" : "empty");
@@ -1091,9 +1098,7 @@ export default function DailyHistory() {
             {status === "empty" && (
               <div className="dh-fade">
                 <p style={{ fontSize: "1.05rem", lineHeight: 1.7, color: C.dim }}>
-                  {teacherOn
-                    ? `Nothing on ${fullDate} or the years before it fits ${subjectOf(cfg)} between ${yearLabel(cfg.from)} and ${yearLabel(cfg.to)}. Widen the years, open up the region, or try another day.`
-                    : `The record for ${fullDate} came back thin. Try a nearby day.`}
+                  Nothing came back for {MONTHS[month]} {day} at all, which is unusual. Try another day.
                 </p>
                 <div className="flex gap-3 mt-6 flex-wrap">
                   <button className="dh-btn" onClick={randomDate}>
@@ -1126,8 +1131,9 @@ export default function DailyHistory() {
               <div key={`f-${year}-${month}-${day}-${sig}`} className="dh-dissolve">
                 {!exact && (
                   <p className="mb-6" style={{ fontSize: "0.9rem", lineHeight: 1.7, color: C.faint }}>
-                    Nothing widely recorded on {fullDate} itself — here's what {MONTHS[month]} {day} holds
-                    in the years before it.
+                    {data.widened
+                      ? `Nothing on ${fullDate} fits the class you set up — but here's a wider look through history.`
+                      : `Nothing much happened on ${fullDate} itself — but here's a look through history.`}
                   </p>
                 )}
 
